@@ -171,8 +171,12 @@
         let divergenciasAtuais = [];
 
         window.onload = () => {
-            usuarioAtual = SessaoCFS.exigirLogin();
-            if (!usuarioAtual) return;
+       if (usuarioAtual.perfil !== "Master") {
+    alert("⛔ Acesso restrito exclusivamente ao perfil Master.");
+    window.location.href = "index.html";
+    return;
+}
+
 
             if (!["Master", "Admin"].includes(usuarioAtual.perfil)) {
                 $('btn-cadastro').style.display = 'none';
