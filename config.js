@@ -3,7 +3,7 @@
 // ============================================================================
 
 // COLE AQUI A URL GERADA NA IMPLANTAÇÃO DO SEU GOOGLE APPS SCRIPT:
-const URL_DRIVE = "COLE_SUA_URL_DO_GOOGLE_APPS_SCRIPT_AQUI";
+const URL_DRIVE = "https://script.google.com/macros/s/AKfycbzBayz23Xe_JHWqAa-8WrXISGd-Ugcvzks4-GR79CDGzFrNWOrY309tLzCTP3qmh_5R/exec";
 
 // Gerenciamento de Sessão do Usuário Logado (sessionStorage mantém ativo na aba/app)
 const SessaoCFS = {
