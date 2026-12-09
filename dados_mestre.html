@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dados Mestre - Sistema CFS</title>
+    <script src="config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        body { background-color: #071121; color: #ffffff; min-height: 100vh; display: flex; }
+        
+        .sidebar { width: 260px; background: #0c1930; border-right: 2px solid #3ae; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; box-shadow: 4px 0 15px rgba(0,0,0,0.5); }
+        .sidebar-top h2 { color: #3ae; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 25px; display: flex; align-items: center; gap: 8px; }
+        .menu-nav { display: flex; flex-direction: column; gap: 8px; }
+        .menu-btn { background: none; border: none; color: #aaa; text-align: left; padding: 12px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: all 0.2s; }
+        .menu-btn:hover, .menu-btn.active { background: #122544; color: #fff; border-left: 4px solid #3ae; padding-left: 12px; }
+        .btn-logout { background: #1b2a47; border: 1px solid #3ae; color: #fff; padding: 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%; transition: background 0.2s; }
+        .btn-logout:hover { background: #1b3a6b; }
+        
+        .content-area { flex: 1; padding: 30px; overflow-y: auto; }
+        .section-panel { display: none; background: #122544; border: 1px solid rgba(51,170,238,0.2); padding: 24px; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+        .section-panel.active { display: block; }
+        .section-panel h3 { color: #3ae; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; text-transform: uppercase; }
+        
+        .cfs-form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; background: #0c1930; padding: 15px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); max-width: 800px; align-items: flex-end; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; }
+        .form-group label { font-size: 11px; font-weight: 700; color: #3ae; text-transform: uppercase; }
+        .cfs-input, .cfs-select { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 8px 12px; font-size: 13px; outline: none; width: 100%; }
+        .cfs-input:focus, .cfs-select:focus { border-color: #3ae; }
+        .btn-add { background: #00A859; border: none; color: #fff; padding: 9px 16px; border-radius: 5px; font-size: 13px; font-weight: bold; cursor: pointer; transition: background 0.2s; height: 37px; }
+        .btn-add:hover { background: #008744; }
+        
+        .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 15px; }
+        .table-container { background: #0c1930; border-radius: 6px; padding: 15px; border: 1px solid rgba(255,255,255,0.05); overflow-x: auto; }
+        .table-container h4 { font-size: 12px; color: #aaa; margin-bottom: 10px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 700; }
+        .cfs-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        .cfs-table th { background: rgba(51,170,238,0.1); color: #3ae; padding: 8px 12px; font-weight: bold; font-size: 11px; text-transform: uppercase; }
+        .cfs-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); color: #ddd; }
+        .btn-del { background: none; border: none; color: #f66; cursor: pointer; font-weight: bold; font-size: 11px; padding: 4px 8px; border-radius: 4px; transition: background 0.2s; }
+        .btn-del:hover { background: rgba(231,76,60,0.15); }
+
+        .badge-div { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .div-alerta { background: rgba(245, 130, 32, 0.2); color: #fbbf24; }
+        .div-critico { background: rgba(231, 76, 60, 0.2); color: #f66; }
+        .div-info { background: rgba(51, 170, 238, 0.2); color: #3ae; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; min-height: auto; border-right: none; border-bottom: 2px solid #3ae; }
+            .history-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-top">
+            <h2>⚙️ DADOS MESTRE</h2>
+            <div class="menu-nav">
+                <button onclick="mudarAba('cadastro')" id="btn-cadastro" class="menu-btn active">📧 Contas de Acesso</button>
+                <button onclick="mudarAba('historico')" id="btn-historico" class="menu-btn">📊 Histórico na Nuvem</button>
+                <button onclick="mudarAba('cruzamento')" id="btn-cruzamento" class="menu-btn">🔄 Cruzamento de CSVs</button>
+            </div>
+        </div>
+        <button onclick="window.location.href='index.html'" class="btn-logout">⬅️ Voltar para Dashboard</button>
+    </div>
+
+    <div class="content-area">
+        <!-- ABA 1: CADASTRO INTERNO DE CONTAS -->
+        <div id="painel-cadastro" class="section-panel active">
+            <h3>📧 Contas de Acesso (Criação Interna)</h3>
+            <p style="font-size:13px; color:#aaa; margin-bottom:15px;">Crie credenciais para que a equipe acesse o sistema de qualquer celular, tablet ou PC.</p>
+            
+            <div class="cfs-form">
+                <div class="form-group">
+                    <label>E-mail Corporativo</label>
+                    <input type="email" id="novo-email" class="cfs-input" placeholder="colaborador@forcasul.com">
+                </div>
+                <div class="form-group" style="max-width: 170px;">
+                    <label>Senha Inicial</label>
+                    <input type="text" id="nova-senha" class="cfs-input" placeholder="Ex: cfs2026">
+                </div>
+                <div class="form-group" style="max-width: 150px;">
+                    <label>Perfil</label>
+                    <select id="novo-perfil" class="cfs-select">
+                        <option value="Fiscal">Fiscal</option>
+                        <option value="Gestor">Gestor</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <button onclick="cadastrarAcesso()" id="btn-salvar-user" class="btn-add">➕ Criar Conta</button>
+            </div>
+
+            <div class="table-container" style="max-width: 800px;">
+                <table class="cfs-table">
+                    <thead>
+                        <tr>
+                            <th>Usuário Autorizado</th>
+                            <th>Perfil</th>
+                            <th style="text-align:right;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-usuarios">
+                        <tr><td colspan="3" style="text-align:center;color:#aaa;">⏳ Carregando contas da nuvem...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ABA 2: HISTÓRICO DE ARMAZENAMENTO NA NUVEM -->
+        <div id="painel-historico" class="section-panel">
+            <h3>📊 Histórico de Armazenamento (Google Drive)</h3>
+            <p style="font-size:13px; color:#aaa; margin-bottom:20px;">Todas as cargas salvas na nuvem. Ao remover aqui, o arquivo é excluído para todos os dispositivos.</p>
+            
+            <div class="history-grid">
+                <div class="table-container">
+                    <h4>Bases de CSV Entrada</h4>
+                    <table class="cfs-table">
+                        <thead><tr><th>Data Cadastrada</th><th style="text-align:right;">Ações</th></tr></thead>
+                        <tbody id="lista-entrada"><tr><td colspan="2" style="color:#aaa;text-align:center;">⏳ Carregando...</td></tr></tbody>
+                    </table>
+                </div>
+
+                <div class="table-container">
+                    <h4>Bases de CSV Entrada e Saída</h4>
+                    <table class="cfs-table">
+                        <thead><tr><th>Data Cadastrada</th><th style="text-align:right;">Ações</th></tr></thead>
+                        <tbody id="lista-saida"><tr><td colspan="2" style="color:#aaa;text-align:center;">⏳ Carregando...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 3: CRUZAMENTO REAL DE CSVS -->
+        <div id="painel-cruzamento" class="section-panel">
+            <h3>🔄 Cruzamento e Auditoria de Bases</h3>
+            <p style="font-size:13px; color:#aaa; margin-bottom:15px;">Compare duas bases salvas na nuvem para identificar divergências de status, faltas recorrentes ou saídas pendentes.</p>
+            
+            <div class="cfs-form" style="max-width: 900px;">
+                <div class="form-group">
+                    <label>Base A (Referência Inicial)</label>
+                    <select id="cruz-base-a" class="cfs-select"><option value="">Carregando bases...</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Base B (Comparação / Fechamento)</label>
+                    <select id="cruz-base-b" class="cfs-select"><option value="">Carregando bases...</option></select>
+                </div>
+                <button onclick="executarCruzamento()" id="btn-cruzar" class="btn-add" style="background:#1b3a6b; border:1px solid #3ae;">📊 Cruzar Dados</button>
+                <button onclick="exportarCruzamentoCSV()" id="btn-exportar-cruz" class="btn-add" style="display:none;">📥 Baixar CSV</button>
+            </div>
+
+            <div class="table-container" id="container-resultado-cruzamento" style="display:none; max-width: 900px;">
+                <h4 id="resumo-cruzamento">Resultado da Auditoria</h4>
+                <table class="cfs-table">
+                    <thead>
+                        <tr>
+                            <th>Colaborador</th>
+                            <th>Cargo / Setor</th>
+                            <th>Status Base A</th>
+                            <th>Status Base B</th>
+                            <th>Diagnóstico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-cruzamento"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        const $ = id => document.getElementById(id);
+        let usuarioAtual = null;
+        let divergenciasAtuais = [];
+
+        window.onload = () => {
+            usuarioAtual = SessaoCFS.exigirLogin();
+            if (!usuarioAtual) return;
+
+            if (!["Master", "Admin"].includes(usuarioAtual.perfil)) {
+                $('btn-cadastro').style.display = 'none';
+                mudarAba('historico');
+            }
+
+            carregarUsuariosNuvem();
+            carregarHistoricoNuvem();
+        };
+
+        // ======= 1. GERENCIAMENTO DE CONTAS NA NUVEM =======
+        async function carregarUsuariosNuvem() {
+            try {
+                const resp = await fetch(`${URL_DRIVE}?acao=listar_usuarios&t=${Date.now()}`, { redirect: "follow" });
+                const res = await resp.json();
+                const tabela = $('tabela-usuarios');
+
+                if (res.sucesso && res.usuarios) {
+                    tabela.innerHTML = Object.entries(res.usuarios).map(([email, perfil]) => {
+                        const ehMaster = email === "admin@forcasul.com";
+                        return `
+                            <tr>
+                                <td><b>${email}</b></td>
+                                <td><span style="color:${ehMaster ? '#0f8' : '#3ae'}; font-weight:bold;">${perfil}</span></td>
+                                <td style="text-align:right;">
+                                    ${ehMaster ? '<small style="color:#aaa;">Master</small>' : `<button class="btn-del" onclick="removerUsuarioNuvem('${email}')">❌ Revogar</button>`}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch (e) {
+                $('tabela-usuarios').innerHTML = '<tr><td colspan="3" style="color:#f66;text-align:center;">Erro ao carregar usuários da nuvem.</td></tr>';
+            }
+        }
+
+        window.cadastrarAcesso = async () => {
+            const email = $('novo-email').value.trim().toLowerCase();
+            const senha = $('nova-senha').value.trim();
+            const perfil = $('novo-perfil').value;
+
+            if (!email || !email.includes('@')) return alert("❌ Digite um e-mail válido.");
+            if (!senha || senha.length < 4) return alert("❌ Crie uma senha com pelo menos 4 caracteres.");
+
+            const btn = $('btn-salvar-user');
+            btn.disabled = true;
+            btn.innerText = "⏳ Salvando...";
+
+            try {
+                const resp = await fetch(URL_DRIVE, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ acao: "salvar_usuario", email, senha, perfil })
+                });
+                const res = await resp.json();
+
+                if (res.sucesso) {
+                    alert(`✔️ Conta criada!\nE-mail: ${email}\nSenha: ${senha}\nPerfil: ${perfil}`);
+                    $('novo-email').value = "";
+                    $('nova-senha').value = "";
+                    carregarUsuariosNuvem();
+                } else {
+                    alert("❌ " + res.erro);
+                }
+            } catch (e) {
+                alert("❌ Erro de comunicação com a nuvem.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "➕ Criar Conta";
+            }
+        };
+
+        window.removerUsuarioNuvem = async (email) => {
+            if (!confirm(`⚠️ Deseja revogar o acesso de ${email}?`)) return;
+
+            try {
+                const resp = await fetch(URL_DRIVE, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ acao: "excluir_usuario", email })
+                });
+                const res = await resp.json();
+                if (res.sucesso) {
+                    alert("✔️ Acesso revogado na nuvem.");
+                    carregarUsuariosNuvem();
+                } else {
+                    alert("❌ " + res.erro);
+                }
+            } catch (e) {
+                alert("❌ Erro ao remover usuário.");
+            }
+        };
+        // ======= 2. HISTÓRICO E EXCLUSÃO REAL NO GOOGLE DRIVE =======
+        async function carregarHistoricoNuvem() {
+            try {
+                const resp = await fetch(`${URL_DRIVE}?t=${Date.now()}`, { redirect: "follow" });
+                const nuvem = await resp.json();
+
+                const entradas = nuvem.entradas || [];
+                const saidas = nuvem.saidas || [];
+                const podeExcluir = ["Master", "Admin"].includes(usuarioAtual.perfil);
+
+                $('lista-entrada').innerHTML = entradas.length 
+                    ? entradas.map(d => `
+                        <tr>
+                            <td><b>${d}</b></td>
+                            <td style="text-align:right;">
+                                ${podeExcluir ? `<button class="btn-del" onclick="removerCargaNuvem('cfs_banco_entrada', '${d}')">⚠️ Remover</button>` : '<small style="color:#aaa;">Somente Leitura</small>'}
+                            </td>
+                        </tr>`).join('')
+                    : '<tr><td colspan="2" style="color:#aaa;text-align:center;">Nenhuma carga na nuvem.</td></tr>';
+
+                $('lista-saida').innerHTML = saidas.length 
+                    ? saidas.map(d => `
+                        <tr>
+                            <td><b>${d}</b></td>
+                            <td style="text-align:right;">
+                                ${podeExcluir ? `<button class="btn-del" onclick="removerCargaNuvem('cfs_banco_saida', '${d}')">⚠️ Remover</button>` : '<small style="color:#aaa;">Somente Leitura</small>'}
+                            </td>
+                        </tr>`).join('')
+                    : '<tr><td colspan="2" style="color:#aaa;text-align:center;">Nenhuma carga na nuvem.</td></tr>';
+
+                const opcoes = [
+                    ...entradas.map(d => `<option value="cfs_banco_entrada|${d}">[Entrada] ${d}</option>`),
+                    ...saidas.map(d => `<option value="cfs_banco_saida|${d}">[Entrada/Saída] ${d}</option>`)
+                ].join('');
+
+                $('cruz-base-a').innerHTML = '<option value="">-- Selecione a Base A --</option>' + opcoes;
+                $('cruz-base-b').innerHTML = '<option value="">-- Selecione a Base B --</option>' + opcoes;
+
+            } catch (e) {
+                $('lista-entrada').innerHTML = '<tr><td colspan="2" style="color:#f66;text-align:center;">Erro de conexão.</td></tr>';
+                $('lista-saida').innerHTML = '<tr><td colspan="2" style="color:#f66;text-align:center;">Erro de conexão.</td></tr>';
+            }
+        }
+
+        window.removerCargaNuvem = async (categoria, data) => {
+            if (!confirm(`⚠️ ATENÇÃO: Isso vai apagar permanentemente o relatório do dia ${data} do Google Drive para TODOS os usuários.\n\nConfirmar exclusão?`)) return;
+
+            try {
+                const resp = await fetch(URL_DRIVE, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ acao: "excluir_carga", categoria, data })
+                });
+                const res = await resp.json();
+                if (res.sucesso) {
+                    alert(`✔️ Relatório do dia ${data} removido do Google Drive.`);
+                    carregarHistoricoNuvem();
+                } else {
+                    alert("❌ " + res.erro);
+                }
+            } catch (e) {
+                alert("❌ Erro de rede ao excluir arquivo.");
+            }
+        };
+
+        // ======= 3. CRUZAMENTO FUNCIONAL ENTRE DUAS BASES =======
+        window.executarCruzamento = async () => {
+            const valA = $('cruz-base-a').value;
+            const valB = $('cruz-base-b').value;
+
+            if (!valA || !valB) return alert("❌ Selecione as duas bases (Base A e Base B) para cruzar.");
+            if (valA === valB) return alert("❌ Selecione duas bases diferentes para comparar.");
+
+            const [catA, dataA] = valA.split('|');
+            const [catB, dataB] = valB.split('|');
+
+            const btn = $('btn-cruzar');
+            btn.disabled = true;
+            btn.innerText = "⏳ Cruzando bases...";
+
+            try {
+                const [respA, respB] = await Promise.all([
+                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catA}&data=${encodeURIComponent(dataA)}&t=${Date.now()}`).then(r => r.json()),
+                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catB}&data=${encodeURIComponent(dataB)}&t=${Date.now()}`).then(r => r.json())
+                ]);
+
+                if (!respA.sucesso || !respB.sucesso) {
+                    alert("❌ Não foi possível baixar uma das bases selecionadas.");
+                    return;
+                }
+
+                const mapaA = new Map(respA.dadosCSV.map(item => [item.n, item]));
+                const mapaB = new Map(respB.dadosCSV.map(item => [item.n, item]));
+                const todosNomes = new Set([...mapaA.keys(), ...mapaB.keys()]);
+
+                divergenciasAtuais = [];
+
+                todosNomes.forEach(chaveNome => {
+                    const regA = mapaA.get(chaveNome);
+                    const regB = mapaB.get(chaveNome);
+
+                    if (regA && !regB) {
+                        divergenciasAtuais.push({
+                            nome: regA.on,
+                            setor: `${regA.oc} (${regA.u})`,
+                            stA: regA.st,
+                            stB: "NÃO CONSTA",
+                            tipo: "Ausente na Base B",
+                            classe: "div-info"
+                        });
+                    } else if (!regA && regB) {
+                        divergenciasAtuais.push({
+                            nome: regB.on,
+                            setor: `${regB.oc} (${regB.u})`,
+                            stA: "NÃO CONSTA",
+                            stB: regB.st,
+                            tipo: "Novo na Base B",
+                            classe: "div-info"
+                        });
+                    } else if (regA && regB) {
+                        if (!regA.pr && !regB.pr) {
+                            divergenciasAtuais.push({
+                                nome: regA.on,
+                                setor: `${regA.oc} (${regA.u})`,
+                                stA: regA.st,
+                                stB: regB.st,
+                                tipo: "Ausência Recorrente",
+                                classe: "div-critico"
+                            });
+                        } else if (regA.st !== regB.st) {
+                            divergenciasAtuais.push({
+                                nome: regA.on,
+                                setor: `${regA.oc} (${regA.u})`,
+                                stA: regA.st,
+                                stB: regB.st,
+                                tipo: "Alteração de Status",
+                                classe: "div-alerta"
+                            });
+                        }
+                    }
+                });
+
+                $('container-resultado-cruzamento').style.display = 'block';
+                $('btn-exportar-cruz').style.display = divergenciasAtuais.length ? 'inline-block' : 'none';
+                $('resumo-cruzamento').innerText = `Resultado (${dataA} x ${dataB}): ${divergenciasAtuais.length} apontamento(s) encontrado(s).`;
+
+                $('tabela-cruzamento').innerHTML = divergenciasAtuais.length
+                    ? divergenciasAtuais.map(d => `
+                        <tr>
+                            <td><b>${d.nome}</b></td>
+                            <td>${d.setor}</td>
+                            <td>${d.stA}</td>
+                            <td>${d.stB}</td>
+                            <td><span class="badge-div ${d.classe}">${d.tipo}</span></td>
+                        </tr>`).join('')
+                    : '<tr><td colspan="5" style="text-align:center;color:#0f8;padding:20px;">✔️ Nenhuma divergência encontrada entre as duas bases!</td></tr>';
+
+            } catch (e) {
+                alert("❌ Erro ao processar o cruzamento.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "📊 Cruzar Dados";
+            }
+        };
+
+        window.exportarCruzamentoCSV = () => {
+            if (!divergenciasAtuais.length) return;
+            const linhas = [
+                "Colaborador;Cargo_Setor;Status_Base_A;Status_Base_B;Diagnostico",
+                ...divergenciasAtuais.map(d => `"${d.nome}";"${d.setor}";"${d.stA}";"${d.stB}";"${d.tipo}"`)
+            ];
+            const blob = new Blob(["\uFEFF" + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Cruzamento_CFS_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        };
+
+        window.mudarAba = (aba) => {
+            document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            $(`painel-${aba}`).classList.add('active');
+            $(`btn-${aba}`).classList.add('active');
+        };
+    </script>
+</body>
+</html>
