@@ -183,7 +183,8 @@
             $('app-dashboard').style.display = 'block';
             $('info-usuario').innerText = `${usuario.email} (${usuario.perfil})`;
 
-            if (["Master", "Admin", "Gestor"].includes(usuario.perfil)) {
+     if (usuario.perfil === "Master") {
+
                 $('btn-mestre').style.display = 'flex';
             }
             atualizarDrops();
