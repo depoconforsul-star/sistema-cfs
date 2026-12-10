@@ -1,3 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Controle - Consórcio Força Sul</title>
+    <script src="config.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        body { background-color: #071121; color: #ffffff; min-height: 100vh; overflow-x: hidden; }
+        
+        #tela-login { position: fixed; inset: 0; background: #071121; display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+        .login-card { background: #122544; border: 1px solid #3ae; padding: 32px; border-radius: 10px; width: 100%; max-width: 380px; box-shadow: 0 15px 40px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 18px; }
+        .login-title { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 5px; }
+        .login-group { display: flex; flex-direction: column; gap: 6px; }
+        .login-group label { font-size: 11px; font-weight: 700; color: #3ae; text-transform: uppercase; }
+        .login-input { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 11px 12px; font-size: 14px; outline: none; width: 100%; }
+        .login-input:focus { border-color: #3ae; }
+        .btn-login { background: #00A859; border: none; color: #fff; padding: 12px; border-radius: 5px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 5px; }
+        .btn-login:hover { background: #008744; }
+        .btn-login:disabled { background: #555; cursor: not-allowed; }
+
+        .cfs-header { background: #0c1930; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #3ae; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .cfs-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: 0.5px; color: #fff; }
+        .user-badge { font-size: 11px; background: rgba(51,170,238,0.15); border: 1px solid rgba(51,170,238,0.3); padding: 4px 10px; border-radius: 20px; color: #3ae; font-weight: 600; }
+        .cfs-header-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+        .cfs-btn-top { background: #1b2a47; border: 1px solid #3ae; color: #fff; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 6px; transition: background 0.2s; }
+        .cfs-btn-top:hover { background: #1b3a6b; }
+        .btn-sair { background: #4a1515; border-color: #f66; }
+        .btn-sair:hover { background: #661c1c; }
+        
+        .main-container { padding: 24px; width: 100%; max-width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+        #cfs-pz { display: flex; background: #122544; border: 1px solid rgba(51,170,238,0.2); padding: 24px; border-radius: 8px; gap: 40px; align-items: flex-start; justify-content: center; box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+        .pz-left-block { display: flex; flex-direction: column; gap: 16px; min-width: 320px; align-items: center; }
+        .drops-container { display: flex; gap: 15px; width: 100%; justify-content: space-between; }
+        .drop-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .drop-group label { font-size: 11px; font-weight: 700; color: #3ae; letter-spacing: 0.5px; text-transform: uppercase; }
+        .cfs-select { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 8px 10px; font-size: 12px; outline: none; cursor: pointer; width: 100%; }
+        .cfs-select:focus { border-color: #3ae; }
+        
+        #cfs-pzt { font-size: 13px; font-weight: 800; color: #aaa; letter-spacing: 0.5px; text-transform: uppercase; text-align: center; width: 100%; }
+        #cfs-pzg { width: 230px; height: 230px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(0,0,0,0.6); position: relative; background: #1b2a47; }
+        #cfs-pzc { width: 174px; height: 174px; background: #122544; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; }
+        #cfs-pzl { font-size: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 220px; height: 290px; justify-content: center; border-right: 1px solid rgba(255,255,255,0.15); padding-right: 15px; }
+        #cfs-pzj { font-size: 13px; flex: 1; max-width: 550px; display: flex; flex-direction: column; gap: 6px; padding: 4px; }
+        
+        .search-box { width: 100%; background: #122544; border: 1px solid rgba(51,170,238,0.15); padding: 14px 20px; border-radius: 6px; color: #fff; font-size: 16px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+        .search-box:focus { outline: none; border-color: #3ae; box-shadow: 0 0 10px rgba(51,170,238,0.4); }
+        
+        .grid-velas-verticais { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; margin-top: 10px; width: 100%; }
+        .grid-busca-reta { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+        @media (max-width: 768px) {
+            .cfs-header { padding: 12px; flex-direction: column; gap: 12px; text-align: center; }
+            .cfs-header-buttons { width: 100%; justify-content: center; }
+            #cfs-pz { flex-direction: column; gap: 20px; align-items: center; padding: 16px; width: 100%; }
+            .pz-left-block { width: 100%; min-width: 100%; }
+            #cfs-pzg { width: 200px; height: 200px; }
+            #cfs-pzc { width: 150px; height: 150px; }
+            #cfs-pzl { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.15); padding-right: 0; padding-bottom: 16px; width: 100%; height: auto; }
+            #cfs-pzj { width: 100%; max-width: 100%; }
+            .grid-velas-verticais { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="tela-login">
+        <form class="login-card" onsubmit="realizarLogin(event)">
+            <div class="login-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M2 4L10 12L2 20V4Z" fill="#29ABE2"/>
+                    <path d="M7 4L15 12L7 20V4Z" fill="#F58220"/>
+                    <path d="M12 4L20 12L12 20V4Z" fill="#00A859"/>
+                </svg>
+                <span>ACESSO SISTEMA CFS</span>
+            </div>
+            <p style="font-size:12px; color:#aaa; text-align:center;">Utilize as credenciais criadas pelo administrador.</p>
+            <div class="login-group">
+                <label>E-mail Corporativo</label>
+                <input type="email" id="login-email" class="login-input" placeholder="usuario@forcasul.com" required>
+            </div>
+            <div class="login-group">
+                <label>Senha de Acesso</label>
+                <input type="password" id="login-senha" class="login-input" placeholder="••••••••" required>
+            </div>
+            <button type="submit" id="btn-entrar" class="btn-login">🔐 Entrar no Painel</button>
+        </form>
+    </div>
+    <div id="app-dashboard" style="display: none;">
+        <div class="cfs-header">
+            <div class="cfs-logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M2 4L10 12L2 20V4Z" fill="#29ABE2"/>
+                    <path d="M7 4L15 12L7 20V4Z" fill="#F58220"/>
+                    <path d="M12 4L20 12L12 20V4Z" fill="#00A859"/>
+                </svg>
+                <span>CONSÓRCIO FORÇA SUL</span>
+            </div>
+            <div class="cfs-header-buttons">
+                <span id="info-usuario" class="user-badge"></span>
+                <button id="btn-csv" class="cfs-btn-top" style="border-color:#00A859; color:#0f8;">📥 Carga de CSV</button>
+                <button id="btn-mestre" onclick="window.location.href='dados_mestre.html'" class="cfs-btn-top" style="display:none;">🔒 Dados Mestre</button>
+                <button onclick="SessaoCFS.encerrar()" class="cfs-btn-top btn-sair">🚪 Sair</button>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div id="cfs-pz">
+                <div class="pz-left-block">
+                    <div class="drops-container">
+                        <div class="drop-group">
+                            <label>CSV Entrada</label>
+                            <select id="drop-entrada" class="cfs-select"><option value="">Carregando...</option></select>
+                        </div>
+                        <div class="drop-group">
+                            <label>CSV Entrada e Saída</label>
+                            <select id="drop-saida" class="cfs-select"><option value="">Carregando...</option></select>
+                        </div>
+                    </div>
+                    <div id="cfs-pzt" style="display: none;"></div>
+                    <div id="cfs-pzg">
+                        <div id="cfs-pzc"><span style="font-size:12px;color:#aaa;">SELECIONE O DIA</span></div>
+                    </div>
+                </div>
+                <div id="cfs-pzl"></div>
+                <div id="cfs-pzj"></div>
+            </div>
+
+            <input type="text" id="cfs-q" class="search-box" placeholder="🔎 Digite para buscar colaborador, cargo ou situação...">
+            <div id="cfs-gc" class="grid-velas-verticais"></div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const norm = str => (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+
+        let dCSV = null;
+        let dCg = {};
+        let usuarioLogado = null;
+
+        async function realizarLogin(e) {
+            e.preventDefault();
+            const email = $('login-email').value.trim().toLowerCase();
+            const senha = $('login-senha').value.trim();
+            const btn = $('btn-entrar');
+
+            btn.disabled = true;
+            btn.innerText = "⏳ Autenticando na nuvem...";
+
+            try {
+                const resp = await fetch(URL_DRIVE, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ acao: "login", email, senha })
+                });
+                const res = await resp.json();
+
+                if (res.sucesso) {
+                    SessaoCFS.salvar(res.usuario);
+                    iniciarSistema(res.usuario);
+                } else {
+                    alert("❌ " + (res.erro || "Falha ao entrar."));
+                }
+            } catch (err) {
+                alert("❌ Erro de conexão com o servidor Google. Verifique a URL no config.js.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "🔐 Entrar no Painel";
+            }
+        }
+
+        function iniciarSistema(usuario) {
+            usuarioLogado = usuario;
+            $('tela-login').style.display = 'none';
+            $('app-dashboard').style.display = 'block';
+            $('info-usuario').innerText = `${usuario.email} (${usuario.perfil})`;
+
+            if (usuario.perfil === "Master") {
+                $('btn-mestre').style.display = 'flex';
+            }
+            atualizarDrops();
+        }
+
+        window.onload = () => {
+            const ativo = SessaoCFS.obter();
+            if (ativo) iniciarSistema(ativo);
+        };
+
+        const rowH = n => `<div style="padding:14px 20px;background:#122544;border:1px solid rgba(51,170,238,0.15);border-radius:6px;display:flex;justify-content:space-between;align-items:center;font-size:14px;width:100%;box-shadow:0 4px 10px rgba(0,0,0,0.25);"><div><b style="color:#fff;font-size:15px;display:inline-block;margin-right:15px;">${n.nm}</b><span style="color:#3ae;font-weight:600;font-size:12px;background:rgba(51,170,238,0.1);padding:3px 8px;border-radius:4px;">${n.or}</span></div><span style="background:${n.pr?'#143a24':'#4a1515'};color:${n.pr?'#0f8':'#f66'};padding:5px 12px;border-radius:4px;font-size:12px;font-weight:bold;white-space:nowrap;letter-spacing:0.5px;">${n.st}</span></div>`;
+        
+        const abrir = (t, l) => {
+            $('cfs-b')?.remove();
+            const b = document.createElement('div');
+            b.id = 'cfs-b';
+            b.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;max-width:650px;max-height:500px;background:#122544;border:2px solid #3ae;border-radius:10px;box-shadow:0 20px 50px #000b;z-index:2147483646;color:#fff;display:flex;flex-direction:column;overflow:hidden;';
+            b.innerHTML = `<div style="background:#071121;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(51,170,238,0.2);"><b style="color:#3ae;font-size:16px;text-transform:uppercase;">${t} (${l.length})</b><button id="cfs-xb" style="background:#fff2;border:none;color:#fff;border-radius:4px;cursor:pointer;padding:6px 14px;font-weight:bold;">X</button></div><div style="flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:10px;">${l.map(rowH).join('')}</div>`;
+            document.body.appendChild(b);
+            $('cfs-xb').onclick = () => b.remove();
+        };
+
+        const grp = c => {
+            let r = c.toUpperCase().trim();
+            if (r.includes('AMBIENT')) return 'MEIO AMBIENTE';
+            if (r.includes('SOLDADOR')) return 'SOLDADOR';
+            if (/CALDEIR|CALDER/.test(r)) return 'CALDEIREIRO';
+            if (r.includes('SEGURAN')) return 'TEC. SEGURANCA';
+            if (r.includes('MECANICA')) return 'TEC. MECANICA';
+            if (/ELETRICA|ELÉTRICA/.test(r)) return 'TEC. ELETRICA';
+            if (/PLANEJAMENTO|PROGRAMADOR/.test(r)) return 'PLANEJAMENTO';
+            if (/MECANICO|MECÂNICO/.test(r)) return 'MECANICO';
+            if (/TECNICO|TÉCNICO/.test(r)) return 'TEC. OPERACIONAL';
+            if (r.includes('ELETRICISTA')) return 'ELETRICISTA';
+            if (r.includes('AJUDANTE')) return 'AJUDANTE';
+            if (/MOTORISTA|OPERADOR|MOTOSSERRA|EMPILHADEIRA|MAQUINAS|MUNCK/.test(r)) return 'OPERADORES / MOTORISTAS';
+            if (r.includes('AUXILIAR DE OBRAS')) return 'AUXILIAR DE OBRAS';
+            if (r.includes('OFICIAL')) return 'OFICIAL';
+            if (r.includes('ENCARREGADO')) return 'ENCARREGADO';
+            if (/ANALISTA|ADMINISTRATIVO|GERAIS|FINANCEIRO|ALMOXARIFE|COMPRADOR/.test(r)) return 'ADMINISTRATIVO / STAFF';
+            if (/SUPERVISOR|COORDENADOR|ENGENHEIRO/.test(r)) return 'SUPERVISAO / ENGENHARIA';
+            return r;
+        };
+
+        const velas = () => {
+            const cg = $('cfs-gc');
+            cg.className = 'grid-velas-verticais';
+            cg.innerHTML = '';
+            Object.keys(dCg).sort().forEach(k => {
+                const i = dCg[k];
+                i.col.sort((a, b) => a.pr - b.pr);
+                const tp = i.t ? Math.round(i.p / i.t * 100) : 0,
+                      v = document.createElement('div');
+                v.style.cssText = 'display:flex;flex-direction:column;align-items:center;width:100%;background:#fff1;padding:14px 10px;border-radius:6px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.15);font-family:sans-serif;';
+                v.onclick = () => abrir(k, i.col);
+                v.innerHTML = `<b style="font-size:10px;color:#aaa;text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px">${k}</b><div style="width:26px;height:115px;background:#1b2a47;border-radius:3px;overflow:hidden;display:flex;flex-direction:column"><div style="height:${100-tp}%;background:#E74C3C"></div><div style="height:${tp}%;background:#00A859"></div></div><b style="font-size:12px;color:#3ae;margin-top:6px">${i.p}/${i.t}</b>`;
+                cg.appendChild(v);
+            });
+        };
+
+        $('cfs-q').oninput = e => {
+            if (!dCSV) return;
+            const q = norm(e.target.value), cg = $('cfs-gc');
+            if (!q) { velas(); return; }
+            cg.className = 'grid-busca-reta';
+            const res = dCSV.filter(f => norm(f.on).includes(q) || norm(f.oc).includes(q) || norm(f.st).includes(q)).map(f => ({ nm: f.on, or: f.oc + ' • ' + f.u, st: f.st, pr: f.pr }));
+            cg.innerHTML = res.length ? res.map(rowH).join('') : '<div style="color:#aaa;padding:20px;font-size:14px;text-align:center;width:100%;">❌ Nenhum colaborador encontrado com este termo.</div>';
+        };
+        const atualizarDrops = async () => {
+            try {
+                const resp = await fetch(URL_DRIVE + "?t=" + Date.now(), { redirect: "follow" });
+                const nuvem = await resp.json();
+                const nuvemEntradas = nuvem.entradas || [];
+                const nuvemSaidas = nuvem.saidas || [];
+
+                $('drop-entrada').innerHTML = '<option value="">Selecione o Dia...</option>' + 
+                    nuvemEntradas.map(d => `<option value="${d}">${d}</option>`).join('');
+                    
+                $('drop-saida').innerHTML = '<option value="">Selecione o Dia...</option>' + 
+                    nuvemSaidas.map(d => `<option value="${d}">${d}</option>`).join('');
+
+                if (!dCSV) {
+                    if (nuvemSaidas.length > 0) {
+                        const ultimoDia = nuvemSaidas[nuvemSaidas.length - 1];
+                        $('drop-saida').value = ultimoDia;
+                        carregarDia(ultimoDia, 'cfs_banco_saida');
+                    } else if (nuvemEntradas.length > 0) {
+                        const ultimoDia = nuvemEntradas[nuvemEntradas.length - 1];
+                        $('drop-entrada').value = ultimoDia;
+                        carregarDia(ultimoDia, 'cfs_banco_entrada');
+                    }
+                }
+            } catch (e) {
+                $('drop-entrada').innerHTML = '<option value="">Erro de conexão</option>';
+                $('drop-saida').innerHTML = '<option value="">Erro de conexão</option>';
+            }
+        };
+
+        const carregarDia = async (dia, categoria) => {
+            if (!dia) return;
+            const textoAnterior = $('btn-csv').innerText;
+            $('btn-csv').innerText = '⏳ Baixando...';
+            
+            try {
+                const resp = await fetch(`${URL_DRIVE}?acao=ler&categoria=${categoria}&data=${encodeURIComponent(dia)}&t=${Date.now()}`, { redirect: "follow" });
+                const res = await resp.json();
+                if (res.dadosCSV) {
+                    dCSV = res.dadosCSV;
+                    $('btn-csv').innerText = '📥 Carga de CSV (' + dCSV.length + ')';
+                    plot(dia);
+                } else {
+                    alert("❌ Dados não encontrados na nuvem.");
+                    $('btn-csv').innerText = textoAnterior;
+                }
+            } catch (e) {
+                alert("❌ Erro de Rede ao baixar dados.");
+                $('btn-csv').innerText = textoAnterior;
+            }
+        };
+
+        $('drop-entrada').onchange = e => { $('drop-saida').value = ""; carregarDia(e.target.value, 'cfs_banco_entrada'); };
+        $('drop-saida').onchange = e => { $('drop-entrada').value = ""; carregarDia(e.target.value, 'cfs_banco_saida'); };
+
+        const plot = dt => {
+            dCg = {}; let pg = 0, ag = 0, just = {};
+            dCSV.forEach(f => {
+                if (!dCg[f.u]) dCg[f.u] = { t: 0, p: 0, col: [] };
+                dCg[f.u].t++; const item = { nm: f.on, st: f.st, or: f.oc, pr: f.pr };
+                if (f.pr) { dCg[f.u].p++; pg++; } else { ag++; (just[f.st] = just[f.st] || []).push(item); }
+                dCg[f.u].col.push(item);
+            });
+            const tot = pg + ag, pp = tot ? Math.round(pg / tot * 100) : 0;
+            $('cfs-pz').style.display = 'flex'; 
+            $('cfs-pzt').style.display = 'block';
+            $('cfs-pzt').innerText = 'EFETIVO' + (dt ? ' • ' + dt : '');
+            $('cfs-pzg').style.background = `conic-gradient(#00A859 0% ${pp}%, #E74C3C ${pp}% 100%)`;
+            $('cfs-pzc').innerHTML = `<span style="font-size:32px;color:#0f8">${pp}%</span><span style="font-size:11px;color:#aaa;letter-spacing:0.5px">PRESENTE</span>`;
+            $('cfs-pzl').innerHTML = `<div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Presentes:</span><b style="color:#0f8">${pg} (${pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Ausentes:</span><b style="color:#f66">${ag} (${100-pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;border-top:1px solid rgba(255,255,255,0.15);margin-top:8px;padding-top:8px;font-weight:bold;font-size:15px;"><span>Total Geral:</span><b style="color:#3ae">${tot}</b></div>`;
+            
+            const pzj = $('cfs-pzj');
+            pzj.innerHTML = ag ? `<div style="border-bottom:1px solid rgba(255,255,255,0.15);padding-bottom:6px;margin-bottom:6px;color:#3ae;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;display:flex;justify-content:space-between;"><span>MOTIVOS DA AUSÊNCIA (${ag})</span></div>` : '';
+            Object.entries(just).sort((a, b) => b[1].length - a[1].length).forEach(([k, arr]) => {
+                const pesoDoGrupoAusentes = ag ? Math.round(arr.length / ag * 100) : 0;
+                const pesoEfetivoGeral = tot ? (arr.length / tot * 100).toFixed(1) : 0;
+                const r = document.createElement('div');
+                r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:rgba(255,255,255,0.03);border-radius:4px;margin-bottom:2px;cursor:pointer;transition:background 0.2s;height:30px;';
+                r.onclick = () => abrir(k, arr);
+                r.innerHTML = `<span style="font-weight:500;font-size:12px;">• ${k} <small style="color:#aaa;font-size:10px;margin-left:4px;">(${pesoEfetivoGeral}%)</small></span><b style="color:#fbbf24;font-size:12px;">${arr.length} colab. (${pesoDoGrupoAusentes}%)</b>`;
+                pzj.appendChild(r);
+            });
+            $('cfs-q').value = ''; velas();
+        };
         $('btn-csv').onclick = () => {
             const i = document.createElement('input');
             i.type = 'file';
