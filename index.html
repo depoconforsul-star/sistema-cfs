@@ -30,13 +30,14 @@
         .btn-sair:hover { background: #661c1c; }
         
         .main-container { padding: 24px; width: 100%; max-width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
-        #cfs-pz { position: relative; display: flex; background: #122544; border: 1px solid rgba(51,170,238,0.2); padding: 24px; border-radius: 8px; gap: 40px; align-items: flex-start; justify-content: center; box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
-        .pz-left-block { display: flex; flex-direction: column; gap: 16px; min-width: 320px; align-items: center; }
-        .drops-container { display: flex; gap: 15px; width: 100%; justify-content: space-between; }
+        #cfs-pz { position: relative; display: flex; background: #122544; border: 1px solid rgba(51,170,238,0.2); padding: 24px; border-radius: 8px; gap: 36px; align-items: flex-start; justify-content: center; box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+        .pz-left-block { display: flex; flex-direction: column; gap: 16px; min-width: 390px; align-items: center; }
+        .drops-container { display: flex; gap: 10px; width: 100%; justify-content: space-between; }
         .drop-group { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-        .drop-group label { font-size: 11px; font-weight: 700; color: #3ae; letter-spacing: 0.5px; text-transform: uppercase; }
-        .cfs-select { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 8px 10px; font-size: 12px; outline: none; cursor: pointer; width: 100%; }
+        .drop-group label { font-size: 11px; font-weight: 700; color: #3ae; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; }
+        .cfs-select { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 8px 8px; font-size: 12px; outline: none; cursor: pointer; width: 100%; }
         .cfs-select:focus { border-color: #3ae; }
+        #drop-contrato { border-color: #00A859; font-weight: bold; color: #0f8; }
         
         #cfs-pzt { font-size: 13px; font-weight: 800; color: #aaa; letter-spacing: 0.5px; text-transform: uppercase; text-align: center; width: 100%; }
         #cfs-pzg { width: 230px; height: 230px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(0,0,0,0.6); position: relative; background: #1b2a47; }
@@ -58,6 +59,7 @@
             .cfs-header-buttons { width: 100%; justify-content: center; }
             #cfs-pz { flex-direction: column; gap: 20px; align-items: center; padding: 16px; width: 100%; }
             .pz-left-block { width: 100%; min-width: 100%; }
+            .drops-container { flex-direction: column; gap: 8px; }
             #cfs-pzg { width: 200px; height: 200px; }
             #cfs-pzc { width: 150px; height: 150px; }
             #cfs-pzl { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.15); padding-right: 0; padding-bottom: 16px; width: 100%; height: auto; }
@@ -113,6 +115,14 @@
             <div id="cfs-pz">
                 <div class="pz-left-block">
                     <div class="drops-container">
+                        <div class="drop-group" style="max-width: 115px;">
+                            <label style="color:#0f8;">Contrato</label>
+                            <select id="drop-contrato" class="cfs-select">
+                                <option value="GERAL">Geral</option>
+                                <option value="GGA">GGA</option>
+                                <option value="MOM3">MOM3</option>
+                            </select>
+                        </div>
                         <div class="drop-group">
                             <label>CSV Entrada</label>
                             <select id="drop-entrada" class="cfs-select"><option value="">Carregando...</option></select>
@@ -132,7 +142,7 @@
                 <button id="btn-ranking-saude" onclick="abrirRankingSaude()" class="btn-ranking-flutuante">📊 Ranking Atestado e INSS</button>
             </div>
 
-            <input type="text" id="cfs-q" class="search-box" placeholder="🔎 Digite para buscar colaborador, cargo ou situação...">
+            <input type="text" id="cfs-q" class="search-box" placeholder="🔎 Digite para buscar colaborador, cargo, contrato ou situação...">
             <div id="cfs-gc" class="grid-velas-verticais"></div>
         </div>
     </div>
@@ -140,9 +150,29 @@
         const $ = id => document.getElementById(id);
         const norm = str => (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 
+        let dCSVBruto = null;
         let dCSV = null;
+        let dataAtiva = '';
         let dCg = {};
         let usuarioLogado = null;
+
+        // Filtra pelo contrato selecionado (aceita GGA, MOM3 ou M3, e mantém compatibilidade com CSVs antigos sem contrato)
+        const obterListaFiltrada = () => {
+            if (!dCSVBruto) return [];
+            const contrato = $('drop-contrato').value;
+            if (contrato === 'GERAL') return dCSVBruto;
+            return dCSVBruto.filter(f => {
+                const ct = norm(f.ct || '');
+                if (contrato === 'MOM3') return ct === 'MOM3' || ct === 'M3';
+                return ct === contrato;
+            });
+        };
+
+        $('drop-contrato').onchange = () => {
+            if (!dCSVBruto) return;
+            dCSV = obterListaFiltrada();
+            plot(dataAtiva);
+        };
 
         async function realizarLogin(e) {
             e.preventDefault();
@@ -248,7 +278,8 @@
             const q = norm(e.target.value), cg = $('cfs-gc');
             if (!q) { velas(); return; }
             cg.className = 'grid-busca-reta';
-            const res = dCSV.filter(f => norm(f.on).includes(q) || norm(f.oc).includes(q) || norm(f.st).includes(q)).map(f => ({ nm: f.on, or: f.oc + ' • ' + f.u, st: f.st, pr: f.pr }));
+            const res = dCSV.filter(f => norm(f.on).includes(q) || norm(f.oc).includes(q) || norm(f.st).includes(q) || norm(f.ct || '').includes(q))
+                            .map(f => ({ nm: f.on, or: `${f.oc} • ${f.u}${f.ct ? ' [' + f.ct + ']' : ''}`, st: f.st, pr: f.pr }));
             cg.innerHTML = res.length ? res.map(rowH).join('') : '<div style="color:#aaa;padding:20px;font-size:14px;text-align:center;width:100%;">❌ Nenhum colaborador encontrado com este termo.</div>';
         };
         const atualizarDrops = async () => {
@@ -264,7 +295,7 @@
                 $('drop-saida').innerHTML = '<option value="">Selecione o Dia...</option>' + 
                     nuvemSaidas.map(d => `<option value="${d}">${d}</option>`).join('');
 
-                if (!dCSV) {
+                if (!dCSVBruto) {
                     if (nuvemSaidas.length > 0) {
                         const ultimoDia = nuvemSaidas[nuvemSaidas.length - 1];
                         $('drop-saida').value = ultimoDia;
@@ -290,8 +321,10 @@
                 const resp = await fetch(`${URL_DRIVE}?acao=ler&categoria=${categoria}&data=${encodeURIComponent(dia)}&t=${Date.now()}`, { redirect: "follow" });
                 const res = await resp.json();
                 if (res.dadosCSV) {
-                    dCSV = res.dadosCSV;
-                    $('btn-csv').innerText = '📥 Carga de CSV (' + dCSV.length + ')';
+                    dCSVBruto = res.dadosCSV;
+                    dataAtiva = dia;
+                    dCSV = obterListaFiltrada();
+                    $('btn-csv').innerText = '📥 Carga de CSV (' + dCSVBruto.length + ')';
                     plot(dia);
                 } else {
                     alert("❌ Dados não encontrados na nuvem.");
@@ -308,19 +341,24 @@
 
         const plot = dt => {
             dCg = {}; let pg = 0, ag = 0, just = {};
+            const contratoAtual = $('drop-contrato').value;
+
             dCSV.forEach(f => {
                 if (!dCg[f.u]) dCg[f.u] = { t: 0, p: 0, col: [] };
-                dCg[f.u].t++; const item = { nm: f.on, st: f.st, or: f.oc, pr: f.pr };
+                dCg[f.u].t++;
+                const etiquetaCargo = f.ct ? `${f.oc} [${f.ct}]` : f.oc;
+                const item = { nm: f.on, st: f.st, or: etiquetaCargo, pr: f.pr };
                 if (f.pr) { dCg[f.u].p++; pg++; } else { ag++; (just[f.st] = just[f.st] || []).push(item); }
                 dCg[f.u].col.push(item);
             });
+
             const tot = pg + ag, pp = tot ? Math.round(pg / tot * 100) : 0;
             $('cfs-pz').style.display = 'flex'; 
             $('cfs-pzt').style.display = 'block';
-            $('cfs-pzt').innerText = 'EFETIVO' + (dt ? ' • ' + dt : '');
+            $('cfs-pzt').innerText = `EFETIVO (${contratoAtual})${dt ? ' • ' + dt : ''}`;
             $('cfs-pzg').style.background = `conic-gradient(#00A859 0% ${pp}%, #E74C3C ${pp}% 100%)`;
             $('cfs-pzc').innerHTML = `<span style="font-size:32px;color:#0f8">${pp}%</span><span style="font-size:11px;color:#aaa;letter-spacing:0.5px">PRESENTE</span>`;
-            $('cfs-pzl').innerHTML = `<div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Presentes:</span><b style="color:#0f8">${pg} (${pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Ausentes:</span><b style="color:#f66">${ag} (${100-pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;border-top:1px solid rgba(255,255,255,0.15);margin-top:8px;padding-top:8px;font-weight:bold;font-size:15px;"><span>Total Geral:</span><b style="color:#3ae">${tot}</b></div>`;
+            $('cfs-pzl').innerHTML = `<div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Presentes:</span><b style="color:#0f8">${pg} (${pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;margin-bottom:6px;font-size:14px;"><span>Ausentes:</span><b style="color:#f66">${ag} (${100-pp}%)</b></div><div style="display:flex;justify-content:space-between;width:210px;border-top:1px solid rgba(255,255,255,0.15);margin-top:8px;padding-top:8px;font-weight:bold;font-size:15px;"><span>Total (${contratoAtual}):</span><b style="color:#3ae">${tot}</b></div>`;
             
             const pzj = $('cfs-pzj');
             pzj.innerHTML = ag ? `<div style="border-bottom:1px solid rgba(255,255,255,0.15);padding-bottom:6px;margin-bottom:6px;color:#3ae;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;display:flex;justify-content:space-between;"><span>MOTIVOS DA AUSÊNCIA (${ag})</span></div>` : '';
@@ -334,6 +372,26 @@
                 pzj.appendChild(r);
             });
             $('cfs-q').value = ''; velas();
+        };
+
+        // Leitor Universal: identifica qualquer ordem de coluna (com ou sem contrato) pelo cabeçalho
+        const mapearColunasCSV = (linhaCabecalho, sep) => {
+            const cols = linhaCabecalho.replace(/"/g, '').split(sep).map(c => norm(c));
+            const idxNome = cols.findIndex(c => c.includes('FUNCIONARIO') || c.includes('NOME DO F'));
+            const idxCargo = cols.findIndex(c => c.includes('CARGO'));
+            const idxDepto = cols.findIndex(c => c.includes('DEPARTAMENTO') || c.includes('CONTRATO') || c.includes('OBRA'));
+            const idxDia = cols.findIndex(c => c === 'DIA' || c.includes('DATA'));
+            const idxEnt = cols.findIndex(c => c.includes('ENTRADA'));
+            const idxSai = cols.findIndex(c => c.includes('SAIDA'));
+
+            return {
+                nome: idxNome >= 0 ? idxNome : 1,
+                cargo: idxCargo >= 0 ? idxCargo : 2,
+                depto: idxDepto >= 0 ? idxDepto : -1,
+                dia: idxDia >= 0 ? idxDia : (idxDepto >= 0 ? 4 : 3),
+                entrada: idxEnt >= 0 ? idxEnt : (idxDepto >= 0 ? 5 : 4),
+                saida: idxSai >= 0 ? idxSai : (idxDepto >= 0 ? 6 : 5)
+            };
         };
         $('btn-csv').onclick = () => {
             const i = document.createElement('input');
@@ -371,11 +429,12 @@
                         const sep = ls[0].includes(';') ? ';' : ',';
                         const cabecalho = ls[0].toLowerCase();
                         const ehSaida = cabecalho.includes("saida") || cabecalho.includes("saída");
+                        const mapaCol = mapearColunasCSV(ls[0], sep);
 
                         let dt = '';
                         ls.slice(1).forEach(l => {
                             const c = l.replace(/"/g, '').split(sep);
-                            if (!dt && c[3]) dt = c[3].trim();
+                            if (!dt && c[mapaCol.dia]) dt = c[mapaCol.dia].trim();
                         });
 
                         if (!dt) {
@@ -392,10 +451,23 @@
                         const mp = [];
                         ls.slice(1).forEach(l => {
                             const c = l.replace(/"/g, '').split(sep);
-                            if (c.length > 4) {
-                                const on = c[1].trim(), n = norm(on), oc = c[2].trim(), u = grp(oc), ev = (c[4] || '').trim(), sv = (c[5] || '').trim().replace(/Justificado/gi, '').trim(), eh = /\d{1,2}:\d{2}/.test(ev);
-                                let st = eh ? (sv && sv !== ev ? ev + ' - ' + sv.toUpperCase() : ev + ' TRAB.') : (!ev || ev.toUpperCase().includes('FALTA') ? 'FALTA' : (ev.toUpperCase().includes('FOLGA') ? 'FOLGA' : ev.replace(/Justificado/gi, '').trim().toUpperCase()));
-                                if (n && on !== c[0].trim()) mp.push({ n, oc, u, pr: eh, st, on });
+                            if (c.length > mapaCol.entrada) {
+                                const on = (c[mapaCol.nome] || '').trim();
+                                const n = norm(on);
+                                const oc = (c[mapaCol.cargo] || '').trim();
+                                const ct = mapaCol.depto >= 0 ? norm(c[mapaCol.depto] || '') : '';
+                                const u = grp(oc);
+                                const ev = (c[mapaCol.entrada] || '').trim();
+                                const sv = (c[mapaCol.saida] || '').trim().replace(/Justificado/gi, '').trim();
+                                const eh = /\d{1,2}:\d{2}/.test(ev);
+
+                                let st = eh
+                                    ? (sv && sv !== ev ? ev + ' - ' + sv.toUpperCase() : ev + ' TRAB.')
+                                    : (!ev || ev.toUpperCase().includes('FALTA') ? 'FALTA' : (ev.toUpperCase().includes('FOLGA') ? 'FOLGA' : ev.replace(/Justificado/gi, '').trim().toUpperCase()));
+
+                                if (n && on !== (c[0] || '').trim()) {
+                                    mp.push({ n, oc, ct, u, pr: eh, st, on });
+                                }
                             }
                         });
 
@@ -431,7 +503,9 @@
                 await atualizarDrops();
 
                 if (ultimoSucesso) {
-                    dCSV = ultimoSucesso.mp;
+                    dCSVBruto = ultimoSucesso.mp;
+                    dataAtiva = ultimoSucesso.dt;
+                    dCSV = obterListaFiltrada();
                     plot(ultimoSucesso.dt);
                     if (ultimoSucesso.ehSaida) {
                         $('drop-saida').value = ultimoSucesso.dt;
