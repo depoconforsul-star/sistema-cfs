@@ -520,9 +520,10 @@
             };
             i.click();
         };
-        async function abrirRankingSaude() {
+               async function abrirRankingSaude() {
             const btn = $('btn-ranking-saude');
             const textoOrig = btn.innerText;
+            const contratoAtual = $('drop-contrato').value;
             btn.innerText = '⏳ Calculando bases...';
             btn.disabled = true;
 
@@ -535,7 +536,17 @@
                     return;
                 }
 
-                const lista = res.ranking || [];
+                let lista = res.ranking || [];
+
+                // Filtra pelo contrato selecionado no topo (GERAL, GGA ou MOM3)
+                if (contratoAtual !== 'GERAL') {
+                    lista = lista.filter(item => {
+                        const ct = norm(item.contrato || '');
+                        if (contratoAtual === 'MOM3') return ct === 'MOM3' || ct === 'M3';
+                        return ct === contratoAtual;
+                    });
+                }
+
                 const maxDias = lista.length ? lista[0].totalDias : 1;
 
                 $('cfs-b')?.remove();
@@ -550,13 +561,14 @@
                         item.atestado ? `${item.atestado} Atestado(s)` : '',
                         item.inss ? `${item.inss} INSS` : ''
                     ].filter(Boolean).join(' • ');
+                    const tagContrato = item.contrato ? ` [${item.contrato}]` : '';
 
                     return `
                         <div style="background:#0c1930;padding:12px 15px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:6px;" title="${item.datas.join('\n')}">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
                                 <div>
                                     <b style="color:#fff;font-size:13px;">${idx + 1}. ${item.nome}</b>
-                                    <span style="color:#3ae;font-size:11px;margin-left:8px;">${item.cargo}</span>
+                                    <span style="color:#3ae;font-size:11px;margin-left:8px;">${item.cargo}${tagContrato}</span>
                                 </div>
                                 <span style="color:${corBarra};font-weight:800;font-size:13px;white-space:nowrap;">${item.totalDias} dia(s)</span>
                             </div>
@@ -569,12 +581,12 @@
                             </div>
                         </div>
                     `;
-                }).join('') : '<div style="text-align:center;color:#aaa;padding:30px;">Nenhum registro de Atestado ou Afastamento INSS encontrado nas bases de Entrada e Saída.</div>';
+                }).join('') : `<div style="text-align:center;color:#aaa;padding:30px;">Nenhum registro de Atestado ou Afastamento INSS encontrado para o filtro <b>${contratoAtual}</b>.</div>`;
 
                 modal.innerHTML = `
                     <div style="background:#071121;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(251,191,36,0.3);">
                         <div>
-                            <b style="color:#fbbf24;font-size:15px;text-transform:uppercase;">📊 Ranking Atestado & Afastamento INSS</b>
+                            <b style="color:#fbbf24;font-size:15px;text-transform:uppercase;">📊 Ranking Atestado & INSS (${contratoAtual})</b>
                             <div style="font-size:11px;color:#aaa;margin-top:2px;">Consolidado de ${res.totalBases} relatório(s) de Entrada e Saída</div>
                         </div>
                         <button id="cfs-xb" style="background:#fff2;border:none;color:#fff;border-radius:4px;cursor:pointer;padding:6px 14px;font-weight:bold;">X</button>
