@@ -22,7 +22,7 @@
         .section-panel.active { display: block; }
         .section-panel h3 { color: #3ae; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; text-transform: uppercase; }
         
-        .cfs-form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; background: #0c1930; padding: 15px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); max-width: 800px; align-items: flex-end; }
+        .cfs-form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; background: #0c1930; padding: 15px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); max-width: 850px; align-items: flex-end; }
         .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; }
         .form-group label { font-size: 11px; font-weight: 700; color: #3ae; text-transform: uppercase; }
         .cfs-input, .cfs-select { background: #1b2a47; border: 1px solid rgba(51,170,238,0.3); border-radius: 5px; color: #fff; padding: 8px 12px; font-size: 13px; outline: none; width: 100%; }
@@ -65,10 +65,9 @@
     </div>
 
     <div class="content-area">
-        <!-- ABA 1: CADASTRO INTERNO DE CONTAS -->
         <div id="painel-cadastro" class="section-panel active">
             <h3>📧 Contas de Acesso (Criação Interna)</h3>
-            <p style="font-size:13px; color:#aaa; margin-bottom:15px;">Crie credenciais para que a equipe acesse o sistema de qualquer celular, tablet ou PC.</p>
+            <p style="font-size:13px; color:#aaa; margin-bottom:15px;">Crie, bloqueie ou exclua credenciais de acesso ao sistema.</p>
             
             <div class="cfs-form">
                 <div class="form-group">
@@ -85,28 +84,29 @@
                         <option value="Fiscal">Fiscal</option>
                         <option value="Gestor">Gestor</option>
                         <option value="Admin">Admin</option>
+                        <option value="Master">Master</option>
                     </select>
                 </div>
                 <button onclick="cadastrarAcesso()" id="btn-salvar-user" class="btn-add">➕ Criar Conta</button>
             </div>
 
-            <div class="table-container" style="max-width: 800px;">
+            <div class="table-container" style="max-width: 850px;">
                 <table class="cfs-table">
                     <thead>
                         <tr>
                             <th>Usuário Autorizado</th>
                             <th>Perfil</th>
-                            <th style="text-align:right;">Ação</th>
+                            <th>Status</th>
+                            <th style="text-align:right;">Ações</th>
                         </tr>
                     </thead>
                     <tbody id="tabela-usuarios">
-                        <tr><td colspan="3" style="text-align:center;color:#aaa;">⏳ Carregando contas da nuvem...</td></tr>
+                        <tr><td colspan="4" style="text-align:center;color:#aaa;">⏳ Carregando contas da nuvem...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- ABA 2: HISTÓRICO DE ARMAZENAMENTO NA NUVEM -->
         <div id="painel-historico" class="section-panel">
             <h3>📊 Histórico de Armazenamento (Google Drive)</h3>
             <p style="font-size:13px; color:#aaa; margin-bottom:20px;">Todas as cargas salvas na nuvem. Ao remover aqui, o arquivo é excluído para todos os dispositivos.</p>
@@ -130,7 +130,6 @@
             </div>
         </div>
 
-        <!-- ABA 3: CRUZAMENTO REAL DE CSVS -->
         <div id="painel-cruzamento" class="section-panel">
             <h3>🔄 Cruzamento e Auditoria de Bases</h3>
             <p style="font-size:13px; color:#aaa; margin-bottom:15px;">Compare duas bases salvas na nuvem para identificar divergências de status, faltas recorrentes ou saídas pendentes.</p>
@@ -171,23 +170,22 @@
         let divergenciasAtuais = [];
 
         window.onload = () => {
-       if (usuarioAtual.perfil !== "Master") {
-    alert("⛔ Acesso restrito exclusivamente ao perfil Master.");
-    window.location.href = "index.html";
-    return;
-}
+            usuarioAtual = typeof SessaoCFS !== "undefined" ? SessaoCFS.obter() : null;
+            if (!usuarioAtual) {
+                window.location.href = "index.html";
+                return;
+            }
 
-
-            if (!["Master", "Admin"].includes(usuarioAtual.perfil)) {
-                $('btn-cadastro').style.display = 'none';
-                mudarAba('historico');
+            if (usuarioAtual.perfil !== "Master") {
+                alert("⛔ Acesso restrito exclusivamente ao perfil Master.");
+                window.location.href = "index.html";
+                return;
             }
 
             carregarUsuariosNuvem();
             carregarHistoricoNuvem();
         };
 
-        // ======= 1. GERENCIAMENTO DE CONTAS NA NUVEM =======
         async function carregarUsuariosNuvem() {
             try {
                 const resp = await fetch(`${URL_DRIVE}?acao=listar_usuarios&t=${Date.now()}`, { redirect: "follow" });
@@ -195,21 +193,36 @@
                 const tabela = $('tabela-usuarios');
 
                 if (res.sucesso && res.usuarios) {
-                    tabela.innerHTML = Object.entries(res.usuarios).map(([email, perfil]) => {
+                    tabela.innerHTML = Object.entries(res.usuarios).map(([email, info]) => {
                         const ehMaster = email === "admin@forcasul.com";
+                        const perfil = typeof info === "string" ? info : info.perfil;
+                        const bloqueado = Boolean(info && info.bloqueado);
+
+                        const badgeStatus = bloqueado
+                            ? '<span style="background:rgba(231,76,60,0.2);color:#f66;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;">🔒 BLOQUEADO</span>'
+                            : '<span style="background:rgba(0,168,89,0.2);color:#0f8;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:bold;">✔️ ATIVO</span>';
+
+                        const botoesAcao = ehMaster
+                            ? '<small style="color:#aaa;">Protegido</small>'
+                            : `
+                                <button class="btn-del" style="color:${bloqueado ? '#0f8' : '#fbbf24'}; margin-right:6px;" onclick="alternarBloqueioNuvem('${email}', ${bloqueado})">
+                                    ${bloqueado ? '▶️ Liberar' : '⏸️ Bloquear'}
+                                </button>
+                                <button class="btn-del" onclick="removerUsuarioNuvem('${email}')">🗑️ Excluir</button>
+                              `;
+
                         return `
                             <tr>
                                 <td><b>${email}</b></td>
                                 <td><span style="color:${ehMaster ? '#0f8' : '#3ae'}; font-weight:bold;">${perfil}</span></td>
-                                <td style="text-align:right;">
-                                    ${ehMaster ? '<small style="color:#aaa;">Master</small>' : `<button class="btn-del" onclick="removerUsuarioNuvem('${email}')">❌ Revogar</button>`}
-                                </td>
+                                <td>${badgeStatus}</td>
+                                <td style="text-align:right; white-space:nowrap;">${botoesAcao}</td>
                             </tr>
                         `;
                     }).join('');
                 }
             } catch (e) {
-                $('tabela-usuarios').innerHTML = '<tr><td colspan="3" style="color:#f66;text-align:center;">Erro ao carregar usuários da nuvem.</td></tr>';
+                $('tabela-usuarios').innerHTML = '<tr><td colspan="4" style="color:#f66;text-align:center;">Erro ao carregar usuários da nuvem.</td></tr>';
             }
         }
 
@@ -250,8 +263,31 @@
             }
         };
 
+        window.alternarBloqueioNuvem = async (email, estaBloqueado) => {
+            const acaoTexto = estaBloqueado ? "liberar" : "bloquear";
+            if (!confirm(`⚠️ Deseja ${acaoTexto} o acesso de ${email}?`)) return;
+
+            try {
+                const resp = await fetch(URL_DRIVE, {
+                    method: "POST",
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({ acao: "alternar_bloqueio", email })
+                });
+                const res = await resp.json();
+                if (res.sucesso) {
+                    alert("✔️ " + res.mensagem);
+                    carregarUsuariosNuvem();
+                } else {
+                    alert("❌ " + res.erro);
+                }
+            } catch (e) {
+                alert("❌ Erro de comunicação com a nuvem.");
+            }
+        };
+
         window.removerUsuarioNuvem = async (email) => {
-            if (!confirm(`⚠️ Deseja revogar o acesso de ${email}?`)) return;
+            if (!confirm(`⚠️ Deseja excluir permanentemente o acesso de ${email}?`)) return;
 
             try {
                 const resp = await fetch(URL_DRIVE, {
@@ -262,7 +298,7 @@
                 });
                 const res = await resp.json();
                 if (res.sucesso) {
-                    alert("✔️ Acesso revogado na nuvem.");
+                    alert("✔️ Acesso excluído na nuvem.");
                     carregarUsuariosNuvem();
                 } else {
                     alert("❌ " + res.erro);
@@ -271,7 +307,6 @@
                 alert("❌ Erro ao remover usuário.");
             }
         };
-        // ======= 2. HISTÓRICO E EXCLUSÃO REAL NO GOOGLE DRIVE =======
         async function carregarHistoricoNuvem() {
             try {
                 const resp = await fetch(`${URL_DRIVE}?t=${Date.now()}`, { redirect: "follow" });
@@ -279,14 +314,13 @@
 
                 const entradas = nuvem.entradas || [];
                 const saidas = nuvem.saidas || [];
-                const podeExcluir = ["Master", "Admin"].includes(usuarioAtual.perfil);
 
                 $('lista-entrada').innerHTML = entradas.length 
                     ? entradas.map(d => `
                         <tr>
                             <td><b>${d}</b></td>
                             <td style="text-align:right;">
-                                ${podeExcluir ? `<button class="btn-del" onclick="removerCargaNuvem('cfs_banco_entrada', '${d}')">⚠️ Remover</button>` : '<small style="color:#aaa;">Somente Leitura</small>'}
+                                <button class="btn-del" onclick="removerCargaNuvem('cfs_banco_entrada', '${d}')">⚠️ Remover</button>
                             </td>
                         </tr>`).join('')
                     : '<tr><td colspan="2" style="color:#aaa;text-align:center;">Nenhuma carga na nuvem.</td></tr>';
@@ -296,7 +330,7 @@
                         <tr>
                             <td><b>${d}</b></td>
                             <td style="text-align:right;">
-                                ${podeExcluir ? `<button class="btn-del" onclick="removerCargaNuvem('cfs_banco_saida', '${d}')">⚠️ Remover</button>` : '<small style="color:#aaa;">Somente Leitura</small>'}
+                                <button class="btn-del" onclick="removerCargaNuvem('cfs_banco_saida', '${d}')">⚠️ Remover</button>
                             </td>
                         </tr>`).join('')
                     : '<tr><td colspan="2" style="color:#aaa;text-align:center;">Nenhuma carga na nuvem.</td></tr>';
@@ -337,7 +371,6 @@
             }
         };
 
-        // ======= 3. CRUZAMENTO FUNCIONAL ENTRE DUAS BASES =======
         window.executarCruzamento = async () => {
             const valA = $('cruz-base-a').value;
             const valB = $('cruz-base-b').value;
