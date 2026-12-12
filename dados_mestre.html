@@ -171,7 +171,7 @@
 
         window.onload = () => {
             usuarioAtual = typeof SessaoCFS !== "undefined" ? SessaoCFS.obter() : null;
-            if (!usuarioAtual) {
+            if (!usuarioAtual || !usuarioAtual.senha) {
                 window.location.href = "index.html";
                 return;
             }
@@ -188,7 +188,7 @@
 
         async function carregarUsuariosNuvem() {
             try {
-                const resp = await fetch(`${URL_DRIVE}?acao=listar_usuarios&t=${Date.now()}`, { redirect: "follow" });
+                const resp = await fetch(`${URL_DRIVE}?acao=listar_usuarios&t=${Date.now()}${SessaoCFS.authQuery()}`, { redirect: "follow" });
                 const res = await resp.json();
                 const tabela = $('tabela-usuarios');
 
@@ -220,6 +220,8 @@
                             </tr>
                         `;
                     }).join('');
+                } else {
+                    tabela.innerHTML = `<tr><td colspan="4" style="color:#f66;text-align:center;">${res.erro || 'Erro ao carregar.'}</td></tr>`;
                 }
             } catch (e) {
                 $('tabela-usuarios').innerHTML = '<tr><td colspan="4" style="color:#f66;text-align:center;">Erro ao carregar usuários da nuvem.</td></tr>';
@@ -243,7 +245,7 @@
                     method: "POST",
                     redirect: "follow",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ acao: "salvar_usuario", email, senha, perfil })
+                    body: JSON.stringify({ ...SessaoCFS.authBody(), acao: "salvar_usuario", email, senha, perfil })
                 });
                 const res = await resp.json();
 
@@ -272,7 +274,7 @@
                     method: "POST",
                     redirect: "follow",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ acao: "alternar_bloqueio", email })
+                    body: JSON.stringify({ ...SessaoCFS.authBody(), acao: "alternar_bloqueio", email })
                 });
                 const res = await resp.json();
                 if (res.sucesso) {
@@ -294,7 +296,7 @@
                     method: "POST",
                     redirect: "follow",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ acao: "excluir_usuario", email })
+                    body: JSON.stringify({ ...SessaoCFS.authBody(), acao: "excluir_usuario", email })
                 });
                 const res = await resp.json();
                 if (res.sucesso) {
@@ -309,8 +311,14 @@
         };
         async function carregarHistoricoNuvem() {
             try {
-                const resp = await fetch(`${URL_DRIVE}?t=${Date.now()}`, { redirect: "follow" });
+                const resp = await fetch(`${URL_DRIVE}?t=${Date.now()}${SessaoCFS.authQuery()}`, { redirect: "follow" });
                 const nuvem = await resp.json();
+
+                if (!nuvem.sucesso) {
+                    $('lista-entrada').innerHTML = `<tr><td colspan="2" style="color:#f66;text-align:center;">${nuvem.erro}</td></tr>`;
+                    $('lista-saida').innerHTML = `<tr><td colspan="2" style="color:#f66;text-align:center;">${nuvem.erro}</td></tr>`;
+                    return;
+                }
 
                 const entradas = nuvem.entradas || [];
                 const saidas = nuvem.saidas || [];
@@ -357,7 +365,7 @@
                     method: "POST",
                     redirect: "follow",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ acao: "excluir_carga", categoria, data })
+                    body: JSON.stringify({ ...SessaoCFS.authBody(), acao: "excluir_carga", categoria, data })
                 });
                 const res = await resp.json();
                 if (res.sucesso) {
@@ -387,8 +395,8 @@
 
             try {
                 const [respA, respB] = await Promise.all([
-                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catA}&data=${encodeURIComponent(dataA)}&t=${Date.now()}`).then(r => r.json()),
-                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catB}&data=${encodeURIComponent(dataB)}&t=${Date.now()}`).then(r => r.json())
+                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catA}&data=${encodeURIComponent(dataA)}&t=${Date.now()}${SessaoCFS.authQuery()}`).then(r => r.json()),
+                    fetch(`${URL_DRIVE}?acao=ler&categoria=${catB}&data=${encodeURIComponent(dataB)}&t=${Date.now()}${SessaoCFS.authQuery()}`).then(r => r.json())
                 ]);
 
                 if (!respA.sucesso || !respB.sucesso) {
