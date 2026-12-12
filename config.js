@@ -1,11 +1,9 @@
 // ============================================================================
-// CONFIGURAÇÃO CENTRAL E SESSÃO - SISTEMA CFS
+// CONFIGURAÇÃO CENTRAL E SESSÃO SEGURA - SISTEMA CFS
 // ============================================================================
 
-// COLE AQUI A URL GERADA NA IMPLANTAÇÃO DO SEU GOOGLE APPS SCRIPT:
 const URL_DRIVE = "https://script.google.com/macros/s/AKfycbzBayz23Xe_JHWqAa-8WrXISGd-Ugcvzks4-GR79CDGzFrNWOrY309tLzCTP3qmh_5R/exec";
 
-// Gerenciamento de Sessão do Usuário Logado (sessionStorage mantém ativo na aba/app)
 const SessaoCFS = {
     salvar: (usuario) => {
         sessionStorage.setItem("cfs_usuario_ativo", JSON.stringify(usuario));
@@ -13,6 +11,15 @@ const SessaoCFS = {
     obter: () => {
         const dados = sessionStorage.getItem("cfs_usuario_ativo");
         return dados ? JSON.parse(dados) : null;
+    },
+    authQuery: () => {
+        const u = SessaoCFS.obter();
+        if (!u) return "";
+        return `&authEmail=${encodeURIComponent(u.email)}&authSenha=${encodeURIComponent(u.senha || "")}`;
+    },
+    authBody: () => {
+        const u = SessaoCFS.obter();
+        return u ? { authEmail: u.email, authSenha: u.senha || "" } : {};
     },
     encerrar: () => {
         sessionStorage.removeItem("cfs_usuario_ativo");
